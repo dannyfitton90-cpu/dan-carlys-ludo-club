@@ -1,9 +1,3 @@
-Here's the complete Ludo game code again. ❤️🎲
-
-Just one step: Tap Copy code on the box below. It copies everything, not just the first line.
-
-```html
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,7 +12,8 @@ h1{color:#ffd166;font-size:clamp(22px,5vw,32px)}
 .cell{border:1px solid #ccc;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;position:relative}
 .red{background:#ef476f}.green{background:#06d6a0}.yellow{background:#ffd166}.blue{background:#118ab2}
 .path{background:#fff}
-.pawn{border:2px solid white;border-radius:50%;width:75%;height:75%;box-shadow:0 1px 3px #333;cursor:pointer;touch-action:manipulation;position:relative;z-index:2}
+.safe::before{content:"★";position:absolute;color:#6655a7;font-size:clamp(10px,3vw,21px);opacity:.65;pointer-events:none}
+.pawn{border:2px solid white;border-radius:50%;width:75%;height:75%;box-shadow:0 1px 3px #333;cursor:pointer;touch-action:manipulation;position:relative;z-index:2;padding:0}
 .pawn.red{background:#c9184a}.pawn.green{background:#00966d}.pawn.yellow{background:#edac00}.pawn.blue{background:#005f99}
 .cell:has(.pawn:nth-child(2)) .pawn{width:48%;height:48%}
 .center{background:#6c5ce7}
@@ -39,14 +34,13 @@ small{color:#d8e0ef}
 <button id="roll" onclick="rollDice()">Roll Dice</button>
 <p id="status">Roll a 6 to bring a piece out!</p>
 <button onclick="restart()">New Game</button>
-<p><small>Roll, then tap one of your pieces to move.</small></p>
+<p><small>Roll, then tap one of your pieces to move. ★ = safe square.</small></p>
 <script>
 const colors=['red','green','yellow','blue'];
 const board=document.getElementById('board');
 const cells=[];
 const pieces={};
 let current=0,rolled=0,gameOver=false;
-
 const track=[
 [6,1],[6,2],[6,3],[6,4],[6,5],
 [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
@@ -59,6 +53,7 @@ const track=[
 [7,0],[6,0]
 ];
 const starts={red:0,green:13,yellow:26,blue:39};
+const safe=[0,8,13,21,26,34,39,47];
 const homes={
 red:[[2,2],[2,4],[4,2],[4,4]],
 green:[[2,10],[2,12],[4,10],[4,12]],
@@ -71,7 +66,6 @@ green:[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
 yellow:[[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
 blue:[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]
 };
-
 for(let r=0;r<15;r++){
 cells[r]=[];
 for(let c=0;c<15;c++){
@@ -88,17 +82,17 @@ for(const color of colors){
 if(lanes[color].some(p=>p[0]===r&&p[1]===c))zone=color;
 }
 if(zone)el.classList.add(zone);
+if(safe.some(i=>track[i][0]===r&&track[i][1]===c))el.classList.add('safe');
 board.appendChild(el);
 cells[r][c]=el;
 }
 }
-
 function position(color,steps,index){
 if(steps<0)return homes[color][index];
 if(steps<52)return track[(starts[color]+steps)%52];
+if(steps===58)return [7,7];
 return lanes[color][steps-52];
 }
-
 function draw(){
 for(const row of cells)for(const cell of row){
 cell.querySelectorAll('.pawn').forEach(p=>p.remove());
@@ -117,13 +111,11 @@ document.getElementById('turn').textContent=
 gameOver?'Game finished!':
 colors[current].toUpperCase()+"'s turn";
 }
-
 function canMove(color,steps){
 if(steps===58)return false;
 if(steps===-1)return rolled===6;
 return steps+rolled<=58;
 }
-
 function rollDice(){
 if(rolled||gameOver)return;
 rolled=Math.floor(Math.random()*6)+1;
@@ -144,22 +136,24 @@ document.getElementById('status').textContent=
 color+' rolled '+rolled+'. Tap a '+color+' piece!';
 }
 }
-
 function move(color,index){
 if(gameOver||!rolled||color!==colors[current])return;
 const old=pieces[color][index];
 if(!canMove(color,old))return;
 pieces[color][index]=old===-1?0:old+rolled;
 const newStep=pieces[color][index];
+let captured=0;
 if(newStep>=0&&newStep<52){
 const landing=(starts[color]+newStep)%52;
-const safe=[0,8,13,21,26,34,39,47];
 if(!safe.includes(landing)){
 for(const other of colors){
 if(other===color)continue;
-pieces[other]=pieces[other].map(s=>
-s>=0&&s<52&&(starts[other]+s)%52===landing?-1:s
-);
+pieces[other]=pieces[other].map(s=>{
+if(s>=0&&s<52&&(starts[other]+s)%52===landing){
+captured++;return -1;
+}
+return s;
+});
 }
 }
 }
@@ -173,11 +167,11 @@ color.toUpperCase()+' wins! 🏆';
 }else{
 if(n!==6)current=(current+1)%4;
 document.getElementById('status').textContent=
+captured?color+' captured '+captured+' piece(s)! Next: '+colors[current]:
 'Next: '+colors[current]+'. Roll the dice!';
 }
 draw();
 }
-
 function restart(){
 for(const color of colors)pieces[color]=[-1,-1,-1,-1];
 current=0;rolled=0;gameOver=false;
@@ -191,6 +185,3 @@ restart();
 </script>
 </body>
 </html>
-```
-
-Tell me “Copied” when you've pressed Copy code. Don't paste anything yet.
